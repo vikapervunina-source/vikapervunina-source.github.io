@@ -54,3 +54,6 @@
 }
 
 .case-body-heading{white-space:pre-line}
+
+.gallery-row[data-row="3"]{grid-template-columns:minmax(0,549fr) minmax(0,615fr)}
+.project[data-case="grow-food"] picture{display:contents}
