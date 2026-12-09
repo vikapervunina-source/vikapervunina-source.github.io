@@ -193,15 +193,8 @@ function mount(key){
   videoBox.id=key==='m'?'emoji-mobile':'emoji-desktop';
   frame.title=t.video;frame.width='1072';frame.height='800';
   frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media; gyroscope; accelerometer; clipboard-write; screen-wake-lock';
-  frame.allowFullscreen=true;frame.loading='lazy';
-  // Set a source only for the visible layout so that two players never start together.
-  const active=()=>wrapper.getBoundingClientRect().width>0;
-  const media=new IntersectionObserver(entries=>{
-    for(const e of entries)if(e.isIntersecting&&active()){
-      frame.src='https://kinescope.io/embed/ngyybVEBMZdjjMRnAY9MKB?autoplay=1&muted=1&loop=1&playsinline=1';
-      media.disconnect();
-    }
-  },{rootMargin:'250px'});
+  frame.allowFullscreen=true;
+  frame.loading='eager';
   videoBox.append(frame);
   wrapper.append(staticFigure('role'));
   if(locale==='en')wrapper.append(sectionIntro('role'));
@@ -211,7 +204,25 @@ function mount(key){
     sectionIntro('email'),emailGallery(),
     sectionIntro('emoji'),videoBox,
     sectionIntro('guides'),staticFigure('guides'));
-  root.append(wrapper);media.observe(videoBox);
+  root.append(wrapper);return frame;
 }
-mount('d');mount('m');
+const desktopVideo=mount('d'),mobileVideo=mount('m');
+const mobileViewport=matchMedia('(max-width:700px)');
+const videoUrl='https://kinescope.io/embed/ngyybVEBMZdjjMRnAY9MKB?autoplay=1&muted=1&loop=1&playsinline=1';
+function loadVideo(){
+  if(!host.isConnected){mobileViewport.removeEventListener('change',loadVideo);return;}
+  const [active,inactive]=mobileViewport.matches?[mobileVideo,desktopVideo]:[desktopVideo,mobileVideo];
+  if(inactive.hasAttribute('src'))inactive.removeAttribute('src');
+  if(!active.hasAttribute('src'))active.src=videoUrl;
+}
+loadVideo();
+mobileViewport.addEventListener('change',loadVideo);
+// Pair this listener with the case's lifecycle so closing or changing language releases it.
+const enclosingDialog=host.closest('dialog');
+const cleanup=new MutationObserver(()=>{
+  if(host.isConnected)return;
+  mobileViewport.removeEventListener('change',loadVideo);
+  cleanup.disconnect();
+});
+if(enclosingDialog)cleanup.observe(enclosingDialog,{childList:true,subtree:true});
 }

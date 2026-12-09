@@ -57,3 +57,5 @@
 
 .gallery-row[data-row="3"]{grid-template-columns:minmax(0,549fr) minmax(0,615fr)}
 .project[data-case="grow-food"] picture{display:contents}
+
+#case-dialog[data-project="grow-food"] .case-footer{display:none}
